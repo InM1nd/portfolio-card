@@ -2,8 +2,14 @@ package io.github.inm1nd.card;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.nfc.NdefMessage;
+import android.nfc.NdefRecord;
+import android.nfc.NfcAdapter;
+import android.nfc.cardemulation.CardEmulation;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -28,6 +34,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -80,6 +87,58 @@ public class MainActivity extends Activity {
         super.onResume();
         // Back from the "install unknown apps" settings screen: finish what the user started.
         if (pendingApk != null && getPackageManager().canRequestPackageInstalls()) install(pendingApk);
+        if (NdefCardService.ndef != null) preferTag(true);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        preferTag(false);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // The phone stops acting as a tag once the card is off screen.
+        if (NdefCardService.ndef != null) {
+            NdefCardService.ndef = null;
+            emit("{\"type\":\"nfc\",\"state\":\"off\"}");
+        }
+    }
+
+    /** Win over any other app (wallets) that also answers tag reads, while the card is on screen. */
+    private void preferTag(boolean on) {
+        NfcAdapter nfc = NfcAdapter.getDefaultAdapter(this);
+        if (nfc == null) return;
+        try {
+            CardEmulation ce = CardEmulation.getInstance(nfc);
+            if (on) ce.setPreferredService(this, new ComponentName(this, NdefCardService.class));
+            else ce.unsetPreferredService(this);
+        } catch (RuntimeException ignored) {
+            // no HCE on this device; nfc() already told the page
+        }
+    }
+
+    /** Returns on | off | disabled (NFC switched off; settings opened) | none (no NFC card emulation). */
+    private String nfc(String kind, String data) {
+        if ("off".equals(kind)) {
+            NdefCardService.ndef = null;
+            ui.post(() -> preferTag(false));
+            return "off";
+        }
+        NfcAdapter nfc = NfcAdapter.getDefaultAdapter(this);
+        if (nfc == null || !getPackageManager().hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION)) return "none";
+        if (!nfc.isEnabled()) {
+            ui.post(() -> startActivity(new Intent(Settings.ACTION_NFC_SETTINGS)));
+            return "disabled";
+        }
+        NdefRecord rec = "vcard".equals(kind)
+                ? NdefRecord.createMime("text/vcard", data.getBytes(StandardCharsets.UTF_8))
+                : NdefRecord.createUri(data);
+        NdefCardService.ndef = new NdefMessage(rec).toByteArray();
+        NdefCardService.onSent = () -> emit("{\"type\":\"nfc\",\"state\":\"sent\"}");
+        ui.post(() -> preferTag(true));
+        return "on";
     }
 
     @Override
@@ -238,6 +297,11 @@ public class MainActivity extends Activity {
                 lp.screenBrightness = on ? 1f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
                 getWindow().setAttributes(lp);
             });
+        }
+
+        @JavascriptInterface
+        public String nfc(String kind, String data) {
+            return MainActivity.this.nfc(kind, data);
         }
 
         @JavascriptInterface

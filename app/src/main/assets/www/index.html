@@ -63,6 +63,15 @@ h1 { font-size:clamp(34px,10.4vw,46px); margin-bottom:12px; }
   font:700 12px/1 var(--mono); letter-spacing:.07em; text-transform:uppercase; box-shadow:0 3px 0 var(--ink); transition:transform .1s, box-shadow .1s, background .2s; }
 .btn:active { transform:translateY(3px); box-shadow:none; }
 .btn.primary { background:var(--orange); }
+.btn.nfc { grid-column:1 / -1; padding:17px 10px; background:var(--ink); color:var(--paper); box-shadow:0 3px 0 var(--orange); }
+.btn.nfc[aria-pressed="true"] { background:var(--teal); box-shadow:0 3px 0 var(--ink); }
+.waves { display:inline-flex; gap:3px; align-items:center; }
+.waves i { width:3px; height:8px; border-radius:2px; background:currentColor; }
+.waves i:nth-child(2) { height:13px; } .waves i:nth-child(3) { height:18px; }
+.btn.nfc[aria-pressed="true"] .waves i { animation:wave 1.2s ease-in-out infinite; }
+.btn.nfc[aria-pressed="true"] .waves i:nth-child(2) { animation-delay:.15s; } .btn.nfc[aria-pressed="true"] .waves i:nth-child(3) { animation-delay:.3s; }
+.nfc-hint { grid-column:1 / -1; margin-top:-2px; font-size:10.5px; text-align:center; }
+.nfc-hint[hidden] { display:none; }
 .led { width:8px; height:8px; border-radius:50%; background:var(--ink); animation:blink 1.4s steps(1) infinite; }
 
 /* link list, styled like the portfolio's sidebar nav */
@@ -92,6 +101,7 @@ footer { display:flex; justify-content:space-between; align-items:center; gap:12
 @keyframes draw { to { stroke-dashoffset:0; } }
 @keyframes blink { 50% { opacity:.25; } }
 @keyframes pulse { 50% { box-shadow:0 0 0 6px rgba(47,163,107,0); } }
+@keyframes wave { 50% { opacity:.3; } }
 @keyframes fadeup { from { opacity:0; transform:translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation:none !important; } .swoosh path { stroke-dashoffset:0; } }
 </style>
@@ -127,9 +137,11 @@ footer { display:flex; justify-content:space-between; align-items:center; gap:12
   </section>
 
   <div class="cta">
+    <button class="btn nfc" id="nfc" aria-pressed="false"><span class="waves" aria-hidden="true"><i></i><i></i><i></i></span><span id="nfc-text">Tap to share · NFC</span></button>
     <button class="btn primary" id="share"><span class="led" aria-hidden="true"></span>Share</button>
     <button class="btn" id="cv">Send CV</button>
   </div>
+  <p class="nfc-hint mono muted" id="nfc-hint" hidden></p>
 
   <ol class="links">
     <li><a href="https://inm1nd.vercel.app"><span class="mono muted">01</span><b>Portfolio</b><span class="mono muted">inm1nd.vercel.app ↗</span></a></li>
@@ -172,7 +184,35 @@ document.querySelectorAll('[data-qr]').forEach((b) => b.addEventListener('click'
   $('qr-img').src = $('full-img').src = `qr-${current}.svg`
   $('qr-cap').textContent = QRS[current].cap
   $('full-cap').textContent = QRS[current].full
+  if (nfcOn) nfc(true) // the tag always serves what the QR shows
 }))
+
+// ── NFC: the phone acts as a tag carrying the selected tab (native NdefCardService). Same data as tools/qr.cjs.
+const VCARD = ['BEGIN:VCARD', 'VERSION:3.0', 'N:Zabolotnyi;Oleksandr;;;', 'FN:Oleksandr Zabolotnyi', 'TITLE:Full-stack product engineer',
+  'EMAIL:iamzabolotnyi@gmail.com', 'URL:https://inm1nd.vercel.app', 'X-SOCIALPROFILE;TYPE=linkedin:https://www.linkedin.com/in/oleksandr-zabolotnyi1/',
+  'ADR:;;;Vienna;;;Austria', 'END:VCARD'].join('\r\n')
+const TAGS = {
+  site: ['uri', 'https://inm1nd.vercel.app', 'portfolio link'],
+  linkedin: ['uri', 'https://www.linkedin.com/in/oleksandr-zabolotnyi1/', 'LinkedIn'],
+  contact: ['vcard', VCARD, 'contact card'],
+}
+let nfcOn = false
+const hint = $('nfc-hint')
+const showNfc = (on, text) => {
+  nfcOn = on
+  $('nfc').setAttribute('aria-pressed', String(on))
+  $('nfc-text').textContent = on ? 'NFC on — tap to stop' : 'Tap to share · NFC'
+  hint.hidden = !text; hint.textContent = text || ''
+}
+function nfc(on) {
+  if (!on) { Card.nfc('off', ''); return showNfc(false) }
+  const [kind, data, label] = TAGS[current]
+  const r = Card.nfc ? Card.nfc(kind, data) : 'none'
+  if (r === 'on') showNfc(true, `Sharing ${label}. Hold the other phone to the back of this one.`)
+  else if (r === 'disabled') showNfc(false, 'Turn NFC on, then press again.')
+  else showNfc(false, 'This phone can’t act as an NFC tag. Use the QR code.')
+}
+$('nfc').addEventListener('click', () => nfc(!nfcOn))
 
 const full = $('full')
 const setFull = (on) => { full.classList.toggle('on', on); Card.bright(on) }
@@ -205,6 +245,7 @@ btn.addEventListener('click', () => {
 })
 window.onCard = (e) => {
   if (e.type === 'toast') return toast(e.text)
+  if (e.type === 'nfc') return e.state === 'sent' ? toast('Sent ✓') : showNfc(false)
   if (e.type !== 'update') return
   switch (e.state) {
     case 'checking': if (manual) btn.textContent = 'Checking…'; break

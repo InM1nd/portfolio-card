@@ -36,7 +36,7 @@ jobs:
           KEYSTORE_PATH: ${{ runner.temp }}/release.p12
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-        run: gradle --no-daemon assembleRelease -PversionCode=${{ github.run_number }}
+        run: gradle --no-daemon testReleaseUnitTest assembleRelease -PversionCode=${{ github.run_number }}
 
       - name: Verify signature
         run: |
