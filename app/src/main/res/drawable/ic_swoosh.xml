@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The portfolio favicon (public/icon.svg): 512 art centred in the 768 adaptive canvas (108dp, 72dp visible). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="768"
+    android:viewportHeight="768">
+    <group android:translateX="128" android:translateY="128">
+        <path android:pathData="M-148,120 H288 A192,192 0 0 1 480,312 V700" android:strokeColor="#D7452E" android:strokeWidth="46" />
+        <path android:pathData="M-148,176 H288 A136,136 0 0 1 424,312 V700" android:strokeColor="#F07C28" android:strokeWidth="46" />
+        <path android:pathData="M-148,232 H288 A80,80 0 0 1 368,312 V700" android:strokeColor="#F2B33D" android:strokeWidth="46" />
+        <path android:pathData="M-148,288 H288 A24,24 0 0 1 312,312 V700" android:strokeColor="#2E6F73" android:strokeWidth="46" />
+    </group>
+</vector>

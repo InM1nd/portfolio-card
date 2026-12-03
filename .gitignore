@@ -1,0 +1,10 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+# signing keys never go in the repo — they live in GitHub secrets and ~/.android-keys
+*.p12
+*.jks
+*.keystore
