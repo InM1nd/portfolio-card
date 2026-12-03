@@ -24,5 +24,5 @@ Content must match `portfolio/src/content/profile.ts` — facts only.
 ## Signing
 
 Every release is signed with the same key, otherwise Android refuses the update. The key lives only in
-GitHub secrets (`KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`) and in `~/.android-keys/` on the owner's Mac.
+GitHub secrets (`KEYSTORE_B64`, `KEYSTORE_PASSWORD`; alias `card`) and in `~/.android-keys/` on the owner's Mac.
 **Back up `~/.android-keys/`** — lose it and the next version can only be installed after uninstalling the app.
