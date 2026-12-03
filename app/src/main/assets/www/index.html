@@ -19,6 +19,7 @@
 }
 * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
 html, body { background:var(--bg) var(--grain); }
+html, body { overflow-x:hidden; }
 body { color:var(--ink); font:400 16px/1.55 Inter, system-ui, sans-serif; -webkit-font-smoothing:antialiased; overscroll-behavior:none; user-select:none; }
 a { color:inherit; text-decoration:none; }
 button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
@@ -40,12 +41,19 @@ main { position:relative; max-width:480px; margin:0 auto; padding:28px 18px 28px
 .stripes i:nth-child(2)::after { animation-delay:1.75s; } .stripes i:nth-child(3)::after { animation-delay:1.9s; } .stripes i:nth-child(4)::after { animation-delay:2.05s; }
 
 .kicker { font:700 11.5px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--red); display:block; margin-bottom:12px; }
-h1 { font-size:clamp(32px,10vw,46px); margin-bottom:12px; }
+/* fitText() shrinks this so the longer line always fits, whatever the screen or font metrics */
+h1 { font-size:46px; white-space:nowrap; margin-bottom:12px; }
 .role { margin-bottom:16px; }
 
-.status { display:flex; align-items:center; gap:10px; padding:9px 12px; border:1.5px solid var(--ink); border-radius:12px; background:var(--card); }
-.status b { font-family:Archivo, sans-serif; font-variation-settings:"wdth" 125; font-weight:800; font-size:12.5px; letter-spacing:.02em; text-transform:uppercase; white-space:nowrap; }
-.status span { font-size:10px; margin-left:auto; text-align:right; }
+/* status panel, as in the portfolio sidebar: lamp header, then label / value rows */
+.status { border:1.5px solid var(--ink); border-radius:12px; background:var(--card); overflow:hidden; }
+.status-hd { display:flex; align-items:center; gap:10px; padding:9px 12px; border-bottom:1.5px solid var(--ink); }
+.status-hd b { font-family:Archivo, sans-serif; font-variation-settings:"wdth" 125; font-weight:800; font-size:12.5px; letter-spacing:.02em; text-transform:uppercase; }
+.status dl { display:grid; grid-template-columns:auto 1fr; margin:0; }
+.status dt, .status dd { margin:0; padding:8px 12px; font-size:10.5px; border-bottom:1px dashed var(--line); }
+.status dt { color:var(--muted); }
+.status dd { text-align:right; }
+.status dl > :nth-last-child(-n+2) { border-bottom:0; }
 .lamp { flex:none; width:9px; height:9px; border-radius:50%; background:#2FA36B; box-shadow:0 0 0 3px rgba(47,163,107,.18); animation:pulse 2.4s ease-in-out infinite; }
 
 /* QR panel */
@@ -81,9 +89,10 @@ h1 { font-size:clamp(32px,10vw,46px); margin-bottom:12px; }
 
 /* link list, styled like the portfolio's sidebar nav */
 .links { list-style:none; padding:0; margin-top:24px; border-top:1.5px solid var(--ink); }
-.links a { display:grid; grid-template-columns:30px 1fr auto; align-items:center; gap:4px; padding:14px 4px; border-bottom:1px solid var(--line); transition:background .15s; }
+.links a { display:grid; grid-template-columns:30px auto minmax(0,1fr); align-items:center; gap:4px; padding:14px 4px; border-bottom:1px solid var(--line); transition:background .15s; }
 .links a:active { background:var(--orange); }
 .links b { font-weight:600; font-size:15px; }
+.links a > :last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:right; }
 .stack { margin-top:18px; font-size:10.5px; line-height:1.7; }
 
 footer { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:26px; padding-top:14px; border-top:1.5px solid var(--ink); }
@@ -118,12 +127,15 @@ footer { display:flex; justify-content:space-between; align-items:center; gap:12
 
   <span class="kicker">Field card</span>
   <h1 class="wide ink2">Oleksandr<br>Zabolotnyi</h1>
-  <p class="role mono muted">Full-stack product engineer · Vienna, AT</p>
+  <p class="role mono muted">Full-stack product engineer</p>
 
   <div class="status mono">
-    <i class="lamp" aria-hidden="true"></i>
-    <b>Open to roles</b>
-    <span class="muted">Hybrid / office in Vienna · remote second</span>
+    <div class="status-hd"><i class="lamp" aria-hidden="true"></i><b>Open to roles</b></div>
+    <dl>
+      <dt>Base</dt><dd>Vienna, AT</dd>
+      <dt>Mode</dt><dd>Hybrid / office</dd>
+      <dt>Remote</dt><dd>Second choice</dd>
+    </dl>
   </div>
 
   <section class="qr" aria-label="QR code">
@@ -171,6 +183,17 @@ footer { display:flex; justify-content:space-between; align-items:center; gap:12
 // Native side is window.Card (MainActivity.Bridge). Without it (desktop browser preview) buttons fall back to no-ops.
 const Card = window.Card || { version: () => 'dev', share() {}, shareCv() {}, bright() {}, checkUpdate() {}, installUpdate() {} }
 const $ = (id) => document.getElementById(id)
+
+// Fit the name to the column: measure at 46px, scale down so the wider line fits exactly.
+const fitText = () => {
+  const h = document.querySelector('h1')
+  h.style.fontSize = ''
+  const ratio = h.clientWidth / h.scrollWidth
+  if (ratio < 1) h.style.fontSize = Math.floor(46 * ratio * 0.98) + 'px'
+}
+fitText()
+document.fonts.ready.then(fitText)
+addEventListener('resize', fitText)
 
 const QRS = {
   site: { cap: 'inm1nd.vercel.app', full: 'Scan for my portfolio' },
