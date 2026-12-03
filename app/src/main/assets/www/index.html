@@ -29,18 +29,18 @@ button { font:inherit; color:inherit; background:none; border:0; padding:0; curs
 .wide { font-family:Archivo, sans-serif; font-variation-settings:"wdth" 125; font-weight:800; text-transform:uppercase; letter-spacing:-.01em; line-height:.95; }
 .ink2 { text-shadow:-2px 0 rgba(215,69,46,.42), 2px 1px rgba(46,111,115,.38); }
 
-main { position:relative; max-width:480px; margin:0 auto; padding:84px 18px 28px; }
+main { position:relative; max-width:480px; margin:0 auto; padding:28px 18px 28px; }
 
-/* five stripes, bracket over the top-right corner — same geometry as the portfolio's phone hero */
-.swoosh { position:absolute; left:0; right:0; top:0; width:100%; height:auto; pointer-events:none; }
-.swoosh path { fill:none; stroke-width:7; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1; animation:draw 1.6s cubic-bezier(.6,0,.2,1) forwards; }
-.swoosh path:nth-child(1){stroke:var(--red)} .swoosh path:nth-child(2){stroke:var(--orange);animation-delay:.08s}
-.swoosh path:nth-child(3){stroke:var(--yellow);animation-delay:.16s} .swoosh path:nth-child(4){stroke:var(--teal);animation-delay:.24s}
-.swoosh path:nth-child(5){stroke:var(--ink);animation-delay:.32s}
+/* four stripes, as in the portfolio footer: grow in from the left, then a slow sheen */
+.stripes { display:flex; flex-direction:column; gap:4px; margin:0 -18px 26px; }
+.stripes i { position:relative; overflow:hidden; height:7px; transform-origin:left; animation:grow 1.2s cubic-bezier(.65,0,.15,1) both; }
+.stripes i:nth-child(1){background:var(--red)} .stripes i:nth-child(2){background:var(--orange);animation-delay:.08s}
+.stripes i:nth-child(3){background:var(--yellow);animation-delay:.16s} .stripes i:nth-child(4){background:var(--teal);animation-delay:.24s}
+.stripes i::after { content:""; position:absolute; inset:0; width:22%; background:linear-gradient(90deg, transparent, rgba(255,255,255,.38) 50%, transparent); transform:translateX(-120%); animation:sheen 7s cubic-bezier(.45,0,.2,1) 1.6s infinite; }
+.stripes i:nth-child(2)::after { animation-delay:1.75s; } .stripes i:nth-child(3)::after { animation-delay:1.9s; } .stripes i:nth-child(4)::after { animation-delay:2.05s; }
 
 .kicker { font:700 11.5px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--red); display:block; margin-bottom:12px; }
-/* sized so the name stops left of the swoosh's down-stroke (starts at ~81% of the width) */
-h1 { font-size:clamp(28px,8.4vw,40px); margin-bottom:12px; }
+h1 { font-size:clamp(32px,10vw,46px); margin-bottom:12px; }
 .role { margin-bottom:16px; }
 
 .status { display:flex; align-items:center; gap:10px; padding:9px 12px; border:1.5px solid var(--ink); border-radius:12px; background:var(--card); }
@@ -54,9 +54,13 @@ h1 { font-size:clamp(28px,8.4vw,40px); margin-bottom:12px; }
 .tabs button { padding:11px 4px; color:var(--paper); font:700 11px/1 var(--mono); letter-spacing:.07em; text-transform:uppercase; transition:background .2s, color .2s; }
 .tabs button[aria-selected="true"] { background:var(--orange); color:var(--ink); }
 .qr-body { display:block; width:100%; padding:16px 16px 12px; }
-.qr-body img { display:block; width:min(100%,300px); aspect-ratio:1; margin:0 auto; image-rendering:pixelated; background:#fff; border:1px solid var(--line); border-radius:8px; padding:6px; }
+/* fixed square; all three codes are loaded up front and only swapped, so switching tabs never reflows */
+.qr-box { display:grid; width:min(100%,300px); aspect-ratio:1; margin:0 auto; background:#fff; border:1px solid var(--line); border-radius:8px; padding:6px; }
+.qr-box img { grid-area:1 / 1; width:100%; height:100%; image-rendering:pixelated; }
+.qr-box img:not(.on) { visibility:hidden; }
 .qr-cap { display:flex; justify-content:space-between; gap:10px; padding:10px 16px; border-top:1px dashed var(--line); font-size:10.5px; }
-.qr-cap b { color:var(--ink); font-weight:400; }
+.qr-cap b { color:var(--ink); font-weight:400; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.qr-cap span { flex:none; }
 
 /* buttons */
 .cta { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:22px; }
@@ -99,23 +103,18 @@ footer { display:flex; justify-content:space-between; align-items:center; gap:12
 .toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); padding:10px 16px; border-radius:999px; background:var(--ink); color:var(--paper); opacity:0; transition:opacity .2s; pointer-events:none; }
 .toast.on { opacity:1; }
 
-@keyframes draw { to { stroke-dashoffset:0; } }
+@keyframes grow { from { transform:scaleX(0); } }
+@keyframes sheen { 0% { transform:translateX(-120%); } 40%, 100% { transform:translateX(560%); } }
 @keyframes blink { 50% { opacity:.25; } }
 @keyframes pulse { 50% { box-shadow:0 0 0 6px rgba(47,163,107,0); } }
 @keyframes wave { 50% { opacity:.3; } }
 @keyframes fadeup { from { opacity:0; transform:translateY(6px); } }
-@media (prefers-reduced-motion: reduce) { *, *::before { animation:none !important; } .swoosh path { stroke-dashoffset:0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; } .stripes i::after { display:none; } }
 </style>
 </head>
 <body>
 <main>
-  <svg class="swoosh" aria-hidden="true" viewBox="0 0 390 140" preserveAspectRatio="xMaxYMin meet">
-    <path pathLength="1" d="M0 20 H300 A62 62 0 0 1 362 82 V132"/>
-    <path pathLength="1" d="M0 31 H300 A51 51 0 0 1 351 82 V128"/>
-    <path pathLength="1" d="M0 42 H300 A40 40 0 0 1 340 82 V124"/>
-    <path pathLength="1" d="M0 53 H300 A29 29 0 0 1 329 82 V120"/>
-    <path pathLength="1" d="M0 64 H300 A18 18 0 0 1 318 82 V116"/>
-  </svg>
+  <div class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
   <span class="kicker">Field card</span>
   <h1 class="wide ink2">Oleksandr<br>Zabolotnyi</h1>
@@ -133,7 +132,7 @@ footer { display:flex; justify-content:space-between; align-items:center; gap:12
       <button role="tab" data-qr="linkedin" aria-selected="false">LinkedIn</button>
       <button role="tab" data-qr="contact" aria-selected="false">Contact</button>
     </div>
-    <button class="qr-body" id="qr-open" aria-label="Show QR full screen"><img id="qr-img" src="qr-site.svg" alt=""></button>
+    <button class="qr-body" id="qr-open" aria-label="Show QR full screen"><span class="qr-box"><img class="on" data-img="site" src="qr-site.svg" alt=""><img data-img="linkedin" src="qr-linkedin.svg" alt=""><img data-img="contact" src="qr-contact.svg" alt=""></span></button>
     <div class="qr-cap mono muted"><b id="qr-cap">inm1nd.vercel.app</b><span>Tap to enlarge</span></div>
   </section>
 
@@ -175,14 +174,15 @@ const $ = (id) => document.getElementById(id)
 
 const QRS = {
   site: { cap: 'inm1nd.vercel.app', full: 'Scan for my portfolio' },
-  linkedin: { cap: 'linkedin.com/in/oleksandr-zabolotnyi1', full: 'Scan to connect on LinkedIn' },
-  contact: { cap: 'Saves my contact to your phone', full: 'Scan to save my contact' },
+  linkedin: { cap: 'in/oleksandr-zabolotnyi1', full: 'Scan to connect on LinkedIn' },
+  contact: { cap: 'Saves my contact', full: 'Scan to save my contact' },
 }
 let current = 'site'
 document.querySelectorAll('[data-qr]').forEach((b) => b.addEventListener('click', () => {
   current = b.dataset.qr
   document.querySelectorAll('[data-qr]').forEach((x) => x.setAttribute('aria-selected', String(x === b)))
-  $('qr-img').src = $('full-img').src = `qr-${current}.svg`
+  document.querySelectorAll('[data-img]').forEach((i) => i.classList.toggle('on', i.dataset.img === current))
+  $('full-img').src = `qr-${current}.svg`
   $('qr-cap').textContent = QRS[current].cap
   $('full-cap').textContent = QRS[current].full
   if (nfcOn) nfc(true) // the tag always serves what the QR shows
